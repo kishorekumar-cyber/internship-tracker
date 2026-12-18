@@ -93,6 +93,8 @@ def add_application():
         cur = db().execute(
             "INSERT INTO applications (company, role, status, applied_on, notes, user_id) "
             "VALUES (?, ?, ?, ?, ?, ?)", (*values, session["user_id"]))
+        db().execute("INSERT INTO status_history (application_id, status) VALUES (?, ?)",
+                     (cur.lastrowid, values[2]))
     return jsonify(id=cur.lastrowid), 201
 
 @app.put("/applications/<int:app_id>")
@@ -101,12 +103,17 @@ def update_application(app_id):
     values = read_application()
     if not values:
         return jsonify(error="Invalid input"), 400
+    row = db().execute("SELECT status FROM applications WHERE id=? AND user_id=?",
+                       (app_id, session["user_id"])).fetchone()
+    if not row:
+        return jsonify(error="Not found"), 404
     with db():
-        cur = db().execute(
+        db().execute(
             "UPDATE applications SET company=?, role=?, status=?, applied_on=?, notes=? "
             "WHERE id=? AND user_id=?", (*values, app_id, session["user_id"]))
-    if cur.rowcount == 0:
-        return jsonify(error="Not found"), 404
+        if values[2] != row[0]:
+            db().execute("INSERT INTO status_history (application_id, status) VALUES (?, ?)",
+                         (app_id, values[2]))
     return jsonify(message="Updated")
 
 @app.delete("/applications/<int:app_id>")
@@ -122,3 +129,13 @@ def delete_application(app_id):
 def logout():
     session.clear()
     return jsonify(message="Logged out")
+
+@app.get("/applications/<int:app_id>/history")
+@login_required
+def application_history(app_id):
+    rows = db().execute(
+        "SELECT h.status, h.changed_at FROM status_history h "
+        "JOIN applications a ON a.id = h.application_id "
+        "WHERE h.application_id = ? AND a.user_id = ? ORDER BY h.id",
+        (app_id, session["user_id"])).fetchall()
+    return jsonify([{"status": r[0], "changed_at": r[1]} for r in rows])

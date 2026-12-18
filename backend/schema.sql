@@ -18,3 +18,10 @@ CREATE TABLE applications (
     notes           TEXT
 
 );
+CREATE TABLE status_history (
+  id             INTEGER PRIMARY KEY,
+  application_id INTEGER NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+  status         TEXT NOT NULL
+                 CHECK (status IN ('applied','interview','offer','rejected')),
+  changed_at     TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
