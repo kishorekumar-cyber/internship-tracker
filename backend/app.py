@@ -118,3 +118,7 @@ def delete_application(app_id):
     if cur.rowcount == 0:
         return jsonify(error="Not found"), 404
     return jsonify(message="Deleted")
+@app.post("/logout")
+def logout():
+    session.clear()
+    return jsonify(message="Logged out")
