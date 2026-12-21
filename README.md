@@ -24,3 +24,6 @@ flask run
 ```
 python -m pytest
 ```
+**Live demo:** https://kishorekumar.pythonanywhere.com
+
+Stack: Flask, SQLite, React (Vite)
