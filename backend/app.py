@@ -5,10 +5,11 @@ import sqlite3
 from flask import Flask, g, jsonify, request, session
 from werkzeug.security import generate_password_hash, check_password_hash
 
-app = Flask(__name__)
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me")  # set a real one when hosting
+app = Flask(__name__, static_folder="../frontend/dist", static_url_path="")
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me")
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["DATABASE"] = "tracker.db"
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("PRODUCTION") == "1"
+app.config["DATABASE"] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tracker.db")
 def db():
     if "db" not in g:
         g.db = sqlite3.connect(app.config["DATABASE"])
@@ -139,3 +140,6 @@ def application_history(app_id):
         "WHERE h.application_id = ? AND a.user_id = ? ORDER BY h.id",
         (app_id, session["user_id"])).fetchall()
     return jsonify([{"status": r[0], "changed_at": r[1]} for r in rows])
+@app.get("/")
+def index():
+    return app.send_static_file("index.html")
